@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SGE - Sistema de Gestão Escolar</title>
+    <script src="https://cdn.jsdelivr.net/npm/lucide@0.321.0/dist/umd/lucide.min.js"></script>
+    <style>
+        :root {
+            --bg: #f0f2f5;
+            --sidebar: #1e293b;
+            --primary: #3b82f6;
+            --success: #10b981;
+            --danger: #ef4444;
+            --text: #334155;
+            --white: #ffffff;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+
+        body { background: var(--bg); display: flex; min-height: 100vh; color: var(--text); }
+
+        /* Sidebar */
+        .sidebar { width: 260px; background: var(--sidebar); color: white; padding: 20px; transition: 0.3s; }
+        .sidebar h2 { margin-bottom: 30px; font-size: 1.2rem; display: flex; align-items: center; gap: 10px; }
+        .nav-item { 
+            padding: 12px 15px; margin-bottom: 8px; border-radius: 8px; cursor: pointer; 
+            display: flex; align-items: center; gap: 10px; transition: 0.2s;
+        }
+        .nav-item:hover, .nav-item.active { background: var(--primary); }
+
+        /* Main Content */
+        .main-content { flex: 1; padding: 30px; overflow-y: auto; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+
+        /* Cards & Forms */
+        .card { background: var(--white); padding: 25px; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); }
+        .grid-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 20px; }
+        
+        input, select { 
+            padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; outline: none; width: 100%;
+        }
+        
+        button { 
+            padding: 10px 20px; border: none; border-radius: 6px; cursor: pointer; 
+            font-weight: 600; transition: 0.2s; display: flex; align-items: center; gap: 5px;
+        }
+        .btn-add { background: var(--primary); color: white; }
+        .btn-add:hover { opacity: 0.9; }
+
+        /* Table Style */
+        .table-container { margin-top: 25px; overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; background: white; border-radius: 8px; overflow: hidden; }
+        th, td { padding: 12px 15px; text-align: left; border-bottom: 1px solid #e2e8f0; }
+        th { background: #f8fafc; font-weight: 600; }
+        
+        .badge { padding: 4px 8px; border-radius: 4px; font-size: 0.8rem; font-weight: bold; }
+        .bg-success { background: #dcfce7; color: #166534; }
+        .bg-danger { background: #fee2e2; color: #991b1b; }
+
+        .actions { display: flex; gap: 10px; }
+        .btn-del { color: var(--danger); background: none; padding: 5px; }
+
+        @media (max-width: 768px) {
+            body { flex-direction: column; }
+            .sidebar { width: 100%; padding: 10px; }
+            .nav-item { font-size: 0.9rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="sidebar">
+        <h2><i data-lucide="graduation-cap"></i> SGE Admin</h2>
+        <div class="nav-item active" onclick="switchTab('tab-cadastro')"><i data-lucide="users"></i> Pessoas</div>
+        <div class="nav-item" onclick="switchTab('tab-financeiro')"><i data-lucide="dollar-sign"></i> Financeiro</div>
+        <div class="nav-item" onclick="switchTab('tab-portaria')"><i data-lucide="shield-check"></i> Portaria</div>
+    </nav>
+
+    <main class="main-content">
+        <section id="tab-cadastro" class="section">
+            <div class="header"><h1>Gestão de Pessoas</h1></div>
+            <div class="card">
+                <form id="form-pessoa" class="grid-form">
+                    <input type="text" id="nome" placeholder="Nome Completo" required>
+                    <select id="cargo">
+                        <option value="Aluno">Aluno</option>
+                        <option value="Professor">Professor</option>
+                        <option value="Diretor">Diretor</option>
+                        <option value="Servidor">Servidor</option>
+                    </select>
+                    <input type="text" id="detalhe" placeholder="Série ou Setor">
+                    <button type="submit" class="btn-add"><i data-lucide="plus"></i> Cadastrar</button>
+                </form>
+
+                <div class="table-container">
+                    <table id="tabela-pessoas">
+                        <thead>
+                            <tr>
+                                <th>Nome</th>
+                                <th>Cargo</th>
+                                <th>Série/Setor</th>
+                                <th>Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <section id="tab-financeiro" class="section" style="display:none">
+            <div class="header"><h1>Entradas e Despesas</h1></div>
+            <div class="card">
+                <form id="form-financeiro" class="grid-form">
+                    <select id="fin-tipo">
+                        <option value="Entrada">Entrada (+)</option>
+                        <option value="Despesa">Despesa (-)</option>
+                    </select>
+                    <input type="number" id="fin-valor" placeholder="Valor R$" required step="0.01">
+                    <input type="text" id="fin-desc" placeholder="Descrição" required>
+                    <button type="submit" class="btn-add"><i data-lucide="circle-dollar-sign"></i> Lançar</button>
+                </form>
+                <div class="table-container">
+                    <table id="tabela-financeiro">
+                        <thead>
+                            <tr>
+                                <th>Tipo</th>
+                                <th>Valor</th>
+                                <th>Descrição</th>
+                                <th>Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <section id="tab-portaria" class="section" style="display:none">
+            <div class="header"><h1>Autorização de Entrada</h1></div>
+            <div class="card">
+                <form id="form-portaria" class="grid-form">
+                    <input type="text" id="port-nome" placeholder="Nome do Visitante" required>
+                    <select id="port-status">
+                        <option value="Autorizado">Autorizado</option>
+                        <option value="Pendente">Pendente</option>
+                        <option value="Negado">Negado</option>
+                    </select>
+                    <button type="submit" class="btn-add"><i data-lucide="door-open"></i> Registrar</button>
+                </form>
+                <div class="table-container">
+                    <table id="tabela-portaria">
+                        <thead>
+                            <tr>
+                                <th>Visitante</th>
+                                <th>Status</th>
+                                <th>Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        // Inicializar Icones
+        lucide.createIcons();
+
+        // Gerenciamento de Dados (LocalStorage)
+        let db = JSON.parse(localStorage.getItem('sge_data')) || { pessoas: [], financeiro: [], portaria: [] };
+
+        function save() {
+            localStorage.setItem('sge_data', JSON.stringify(db));
+            renderAll();
+        }
+
+        // Navegação de Abas
+        function switchTab(tabId) {
+            document.querySelectorAll('.section').forEach(s => s.style.display = 'none');
+            document.getElementById(tabId).style.display = 'block';
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            event.currentTarget.classList.add('active');
+        }
+
+        // CRUD PESSOAS
+        document.getElementById('form-pessoa').onsubmit = (e) => {
+            e.preventDefault();
+            db.pessoas.push({
+                id: Date.now(),
+                nome: document.getElementById('nome').value,
+                cargo: document.getElementById('cargo').value,
+                detalhe: document.getElementById('detalhe').value
+            });
+            e.target.reset();
+            save();
+        };
+
+        // CRUD FINANCEIRO
+        document.getElementById('form-financeiro').onsubmit = (e) => {
+            e.preventDefault();
+            db.financeiro.push({
+                id: Date.now(),
+                tipo: document.getElementById('fin-tipo').value,
+                valor: document.getElementById('fin-valor').value,
+                desc: document.getElementById('fin-desc').value
+            });
+            e.target.reset();
+            save();
+        };
+
+        // CRUD PORTARIA
+        document.getElementById('form-portaria').onsubmit = (e) => {
+            e.preventDefault();
+            db.portaria.push({
+                id: Date.now(),
+                nome: document.getElementById('port-nome').value,
+                status: document.getElementById('port-status').value
+            });
+            e.target.reset();
+            save();
+        };
+
+        function deleteItem(categoria, id) {
+            db[categoria] = db[categoria].filter(item => item.id !== id);
+            save();
+        }
+
+        function renderAll() {
+            // Render Pessoas
+            const bodyPessoas = document.querySelector('#tabela-pessoas tbody');
+            bodyPessoas.innerHTML = db.pessoas.map(p => `
+                <tr>
+                    <td>${p.nome}</td>
+                    <td><span class="badge ${p.cargo === 'Aluno' ? 'bg-success' : 'bg-danger'}">${p.cargo}</span></td>
+                    <td>${p.detalhe}</td>
+                    <td><button class="btn-del" onclick="deleteItem('pessoas', ${p.id})"><i data-lucide="trash-2"></i></button></td>
+                </tr>
+            `).join('');
+
+            // Render Financeiro
+            const bodyFin = document.querySelector('#tabela-financeiro tbody');
+            bodyFin.innerHTML = db.financeiro.map(f => `
+                <tr>
+                    <td style="color: ${f.tipo === 'Entrada' ? 'green' : 'red'}"><strong>${f.tipo}</strong></td>
+                    <td>R$ ${parseFloat(f.valor).toFixed(2)}</td>
+                    <td>${f.desc}</td>
+                    <td><button class="btn-del" onclick="deleteItem('financeiro', ${f.id})"><i data-lucide="trash-2"></i></button></td>
+                </tr>
+            `).join('');
+
+            // Render Portaria
+            const bodyPort = document.querySelector('#tabela-portaria tbody');
+            bodyPort.innerHTML = db.portaria.map(p => `
+                <tr>
+                    <td>${p.nome}</td>
+                    <td><span class="badge ${p.status === 'Autorizado' ? 'bg-success' : 'bg-danger'}">${p.status}</span></td>
+                    <td><button class="btn-del" onclick="deleteItem('portaria', ${p.id})"><i data-lucide="trash-2"></i></button></td>
+                </tr>
+            `).join('');
+            
+            lucide.createIcons();
+        }
+
+        // Início
+        renderAll();
+    </script>
+</body>
+</html>
+<label for="foto">Selecione sua foto:</label>
+<input type="file" id="foto" name="foto" accept="image/*">
